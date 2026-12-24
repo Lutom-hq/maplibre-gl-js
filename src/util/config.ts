@@ -28,6 +28,8 @@ type Config = {
     MAX_PARALLEL_IMAGE_REQUESTS: number;
     MAX_PARALLEL_IMAGE_REQUESTS_PER_FRAME: number;
     MAX_TILE_CACHE_ZOOM_LEVELS: number;
+    /** Whether `line-fill` paints polygons one by one, rather than every interior and then every outline. */
+    LINE_FILL_BY_FEATURE: boolean;
     REGISTERED_PROTOCOLS: {[x: string]: AddProtocolAction };
     WORKER_URL: string;
 };
@@ -36,6 +38,7 @@ export const config: Config = {
     MAX_PARALLEL_IMAGE_REQUESTS: 16,
     MAX_PARALLEL_IMAGE_REQUESTS_PER_FRAME: 8,
     MAX_TILE_CACHE_ZOOM_LEVELS: 5,
+    LINE_FILL_BY_FEATURE: true,
     REGISTERED_PROTOCOLS: {},
     WORKER_URL: ''
 };

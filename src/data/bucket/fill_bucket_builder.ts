@@ -24,7 +24,7 @@ import type {GetImagesResponse} from '../../util/actor_messages.ts';
 import type {StyleImage} from '../../style/style_image.ts';
 import type {FillBucket} from './fill_bucket.ts';
 
-const EARCUT_MAX_RINGS = 500;
+export const EARCUT_MAX_RINGS = 500;
 
 /**
  * @internal

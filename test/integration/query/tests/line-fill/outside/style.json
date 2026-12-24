@@ -1,0 +1,131 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256,
+      "queryGeometry": [
+        14,
+        -51
+      ]
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 2,
+  "sources": {
+    "source": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "name": "with hole"
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -40,
+                    -40
+                  ],
+                  [
+                    10,
+                    -40
+                  ],
+                  [
+                    10,
+                    10
+                  ],
+                  [
+                    -40,
+                    10
+                  ],
+                  [
+                    -40,
+                    -40
+                  ]
+                ],
+                [
+                  [
+                    -30,
+                    -30
+                  ],
+                  [
+                    -30,
+                    -10
+                  ],
+                  [
+                    -10,
+                    -10
+                  ],
+                  [
+                    -10,
+                    -30
+                  ],
+                  [
+                    -30,
+                    -30
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "name": "above"
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -5,
+                    -5
+                  ],
+                  [
+                    40,
+                    -5
+                  ],
+                  [
+                    40,
+                    40
+                  ],
+                  [
+                    -5,
+                    40
+                  ],
+                  [
+                    -5,
+                    -5
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "surface",
+      "type": "line",
+      "source": "source",
+      "layout": {
+        "line-fill": true
+      },
+      "paint": {
+        "line-fill-color": "orange",
+        "line-width": 2,
+        "line-offset": 4
+      }
+    }
+  ]
+}

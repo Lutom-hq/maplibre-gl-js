@@ -172,6 +172,14 @@ function getMaxParallelImageRequests(): number { return config.MAX_PARALLEL_IMAG
  */
 function setMaxParallelImageRequests(numRequests: number): void { config.MAX_PARALLEL_IMAGE_REQUESTS = numRequests; }
 /**
+ * Sets whether layers with `line-fill` paint polygons one by one, interior then outline, which is the default.
+ * When `false`, they paint every interior and then every outline, like a `fill` layer below a `line` layer.
+ * Maps follow it from their next frame on.
+ *
+ * @internal
+ */
+function setLineFillByFeature(value: boolean): void { config.LINE_FILL_BY_FEATURE = value; }
+/**
  * Gets the worker url
  * @returns The worker url
  */
@@ -436,6 +444,7 @@ export {
     setWorkerCount,
     getMaxParallelImageRequests,
     setMaxParallelImageRequests,
+    setLineFillByFeature,
     getWorkerUrl,
     setWorkerUrl,
     setTrustedTypesPolicy,

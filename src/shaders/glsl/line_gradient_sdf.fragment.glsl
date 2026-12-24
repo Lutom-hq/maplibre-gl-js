@@ -50,7 +50,7 @@ void main() {
     float dash_alpha = smoothstep(0.5 - sdfgamma / floorwidth, 0.5 + sdfgamma / floorwidth, sdfdist);
 
     // Combine gradient color with dash pattern
-    fragColor = color * (alpha * dash_alpha * opacity);
+    fragColor = paintInterior(color * (alpha * dash_alpha * opacity));
 
     #ifdef GLOBE
     if (v_depth > 1.0) {

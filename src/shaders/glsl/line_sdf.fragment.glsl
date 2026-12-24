@@ -45,7 +45,7 @@ void main() {
     float sdfgamma = (u_lineatlas_width / 256.0 / u_device_pixel_ratio) / min(dasharray_from.w, dasharray_to.w);
     alpha *= smoothstep(0.5 - sdfgamma / floorwidth, 0.5 + sdfgamma / floorwidth, sdfdist);
 
-    fragColor = color * (alpha * opacity);
+    fragColor = paintInterior(color * (alpha * opacity));
 
     #ifdef GLOBE
     if (v_depth > 1.0) {

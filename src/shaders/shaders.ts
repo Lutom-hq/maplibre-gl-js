@@ -39,6 +39,8 @@ import hillshadePrepareFrag from './glsl/hillshade_prepare.fragment.glsl.g.ts';
 import hillshadePrepareVert from './glsl/hillshade_prepare.vertex.glsl.g.ts';
 import hillshadeFrag from './glsl/hillshade.fragment.glsl.g.ts';
 import hillshadeVert from './glsl/hillshade.vertex.glsl.g.ts';
+import lineInteriorFrag from './glsl/_line_interior.fragment.glsl.g.ts';
+import lineInteriorVert from './glsl/_line_interior.vertex.glsl.g.ts';
 import lineFrag from './glsl/line.fragment.glsl.g.ts';
 import lineVert from './glsl/line.vertex.glsl.g.ts';
 import lineGradientFrag from './glsl/line_gradient.fragment.glsl.g.ts';
@@ -145,11 +147,11 @@ export const shaders: {
     fillExtrusionPattern: prepare(fillExtrusionPatternFrag, fillExtrusionPatternVert),
     hillshadePrepare: prepare(hillshadePrepareFrag, hillshadePrepareVert),
     hillshade: prepare(hillshadeFrag, hillshadeVert),
-    line: prepare(lineFrag, lineVert),
-    lineGradient: prepare(lineGradientFrag, lineGradientVert),
-    linePattern: prepare(linePatternFrag, linePatternVert),
-    lineSDF: prepare(lineSDFFrag, lineSDFVert),
-    lineGradientSDF: prepare(lineGradientSDFFrag, lineGradientSDFVert),
+    line: prepareLine(lineFrag, lineVert),
+    lineGradient: prepareLine(lineGradientFrag, lineGradientVert),
+    linePattern: prepareLine(linePatternFrag, linePatternVert),
+    lineSDF: prepareLine(lineSDFFrag, lineSDFVert),
+    lineGradientSDF: prepareLine(lineGradientSDFFrag, lineGradientSDFVert),
     layerComposite: prepare(layerCompositeFrag, layerCompositeVert),
     raster: prepare(rasterFrag, rasterVert),
     symbolIcon: prepare(symbolIconFrag, symbolIconVert),
@@ -162,6 +164,11 @@ export const shaders: {
     sky: prepare(skyFrag, skyVert),
     fog: prepare(fogFrag, fogVert),
 };
+
+/** Prepares a shader of line layers, which also draws the interior of polygons when `line-fill` is set. */
+function prepareLine(fragmentSource: string, vertexSource: string): PreparedShader {
+    return prepare(`${lineInteriorFrag}\n${fragmentSource}`, `${lineInteriorVert}\n${vertexSource}`);
+}
 
 /** Expand #pragmas to #ifdefs, extract attributes and uniforms */
 function prepare(fragmentSource: string, vertexSource: string): PreparedShader {

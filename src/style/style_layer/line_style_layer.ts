@@ -1,7 +1,8 @@
 import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
-import {polygonIntersectsBufferedMultiLine} from '../../util/intersection_tests.ts';
+import {polygonIntersectsBufferedMultiLine, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {getMaximumPaintValue, translateDistance, translate, offsetLine} from '../query_utils.ts';
 import properties, {type LineLayoutPropsPossiblyEvaluated, type LinePaintPropsPossiblyEvaluated} from './line_style_layer_properties.g.ts';
+import {VectorTileFeature} from '@mapbox/vector-tile';
 import {EvaluationParameters} from '../evaluation_parameters.ts';
 import {type Transitionable, type Transitioning, type Layout, type PossiblyEvaluated, DataDrivenProperty, type PossiblyEvaluatedPropertyValue} from '../properties.ts';
 import {isZoomExpression, Step, type Feature, type FeatureState, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
@@ -98,6 +99,8 @@ export class LineStyleLayer extends StyleLayer {
             this.paint.get('line-translate'),
             this.paint.get('line-translate-anchor'),
             -projectedCamera.bearingInRadians, pixelsToTileUnits);
+        if (this.layout.get('line-fill') && VectorTileFeature.types[feature.type] === 'Polygon' &&
+            polygonIntersectsMultiPolygon(translatedPolygon, geometry)) return true;
         const halfWidth = pixelsToTileUnits / 2 * getLineWidth(
             this.paint.get('line-width').evaluate(feature, featureState),
             this.paint.get('line-gap-width').evaluate(feature, featureState));

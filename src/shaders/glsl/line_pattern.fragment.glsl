@@ -73,7 +73,7 @@ void main() {
 
     vec4 color = mix(texture(u_image, pos_a), texture(u_image, pos_b), u_fade);
 
-    fragColor = color * alpha * opacity;
+    fragColor = paintInterior(color * alpha * opacity);
 
     #ifdef GLOBE
     if (v_depth > 1.0) {
