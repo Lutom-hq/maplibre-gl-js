@@ -1,0 +1,168 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    0.17578,
+    0.17578
+  ],
+  "zoom": 9,
+  "sources": {
+    "source": {
+      "type": "geojson",
+      "tolerance": 0,
+      "generateId": true,
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "n": 0
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    0.02575,
+                    0.03399
+                  ],
+                  [
+                    0.32616,
+                    0.06403
+                  ],
+                  [
+                    0.04292,
+                    0.08549
+                  ],
+                  [
+                    0.02575,
+                    0.03399
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "n": 1
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    0.3368,
+                    0.15394
+                  ],
+                  [
+                    0.21449,
+                    0.18411
+                  ],
+                  [
+                    0.27646,
+                    0.07442
+                  ],
+                  [
+                    0.20217,
+                    0.17612
+                  ],
+                  [
+                    0.17917,
+                    0.05231
+                  ],
+                  [
+                    0.18763,
+                    0.17797
+                  ],
+                  [
+                    0.09038,
+                    0.09789
+                  ],
+                  [
+                    0.17763,
+                    0.18874
+                  ],
+                  [
+                    0.05167,
+                    0.1899
+                  ],
+                  [
+                    0.1769,
+                    0.20342
+                  ],
+                  [
+                    0.08115,
+                    0.28526
+                  ],
+                  [
+                    0.18578,
+                    0.21509
+                  ],
+                  [
+                    0.16505,
+                    0.33933
+                  ],
+                  [
+                    0.20011,
+                    0.21835
+                  ],
+                  [
+                    0.2641,
+                    0.32684
+                  ],
+                  [
+                    0.21316,
+                    0.21166
+                  ],
+                  [
+                    0.33191,
+                    0.25363
+                  ],
+                  [
+                    0.21883,
+                    0.19814
+                  ],
+                  [
+                    0.3368,
+                    0.15394
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "surface",
+      "type": "line",
+      "source": "source",
+      "layout": {
+        "line-fill": true
+      },
+      "paint": {
+        "line-color": "#663300",
+        "line-width": 10,
+        "line-fill-color": "#ffcc66",
+        "line-opacity": 0.5,
+        "line-fill-opacity": 0.5
+      }
+    }
+  ]
+}

@@ -3,6 +3,8 @@ import Point from '@mapbox/point-geometry';
 import {SegmentVector} from '../segment.ts';
 import {LineBucket} from './line_bucket.ts';
 import {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
+import {CanonicalTileID} from '../../tile/tile_id.ts';
+import {subdividePolygon} from '../../render/subdivision.ts';
 import {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
 import {type CreateBucketParameters, createPopulateOptions, getFeaturesFromLayer, loadVectorTile} from '../../../test/unit/lib/tile.ts';
 
@@ -224,5 +226,32 @@ describe('LineBucket', () => {
         ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
         expect(bucket.isEmpty()).toBe(true);
+    });
+
+    test('line-fill splits a polygon with more vertices than a segment holds without losing a triangle', () => {
+        SegmentVector.MAX_VERTEX_ARRAY_LENGTH = 256;
+        const bucket = createLineBucket({id: 'test', layout: {'line-fill': true}});
+        const ring = [];
+        for (let i = 0; i < 600; i++) {
+            const angle = i * Math.PI / 300;
+            ring.push(new Point(Math.round(4096 + 4000 * Math.cos(angle)), Math.round(4096 + 4000 * Math.sin(angle))));
+        }
+        ring.push(ring[0]);
+
+        const canonical = new CanonicalTileID(3, 4, 4);
+        const {verticesFlattened, indicesTriangles} = subdividePolygon([ring], canonical, 1);
+        bucket.addFeature({type: 3, properties: {}} as BucketFeature, [ring], 0, canonical, {}, {}, noSubdivision);
+
+        const positions = (index: number) => [bucket.layoutVertexArray.int16[index * 5], bucket.layoutVertexArray.int16[index * 5 + 1]];
+        const drawn = [];
+        for (const {vertexOffset, vertexLength, primitiveOffset, primitiveLength} of bucket.segments.get()) {
+            for (let i = primitiveOffset * 3; i < (primitiveOffset + primitiveLength) * 3; i++) {
+                const index = bucket.indexArray.uint16[i];
+                if (index >= vertexLength) throw new Error(`vertex ${index} is outside its segment of ${vertexLength}`);
+                drawn.push(positions(vertexOffset + index));
+            }
+        }
+        const interior = indicesTriangles.map((index) => [verticesFlattened[index * 2], verticesFlattened[index * 2 + 1]]);
+        expect(drawn.slice(0, interior.length)).toEqual(interior);
     });
 });

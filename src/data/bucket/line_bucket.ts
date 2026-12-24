@@ -7,12 +7,16 @@ import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../array_types.g.ts';
 import {EXTENT} from '../extent.ts';
 import {VectorTileFeature} from '@mapbox/vector-tile';
+import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {register} from '../../util/web_worker_transfer.ts';
 import {hasPattern, addPatternDependencies} from './pattern_bucket_features.ts';
 import {loadGeometry} from '../load_geometry.ts';
 import {toEvaluationFeature} from '../evaluation_feature.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
-import {subdivideVertexLine} from '../../render/subdivision.ts';
+import {subdividePolygon, subdivideVertexLine} from '../../render/subdivision.ts';
+import {fillLargeMeshArrays} from '../../render/fill_large_mesh_arrays.ts';
+import {EARCUT_MAX_RINGS} from './fill_bucket.ts';
+import {addInteriorEdge} from './line_interior.ts';
 import {clamp} from '../../util/util.ts';
 
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
@@ -89,6 +93,12 @@ const LINE_DISTANCE_SCALE = 1 / 2;
 
 // The maximum line distance, in tile units, that fits in the buffer.
 const MAX_LINE_DISTANCE = Math.pow(2, LINE_DISTANCE_BUFFER_BITS - 1) / LINE_DISTANCE_SCALE;
+
+/** Marks a vertex of the interior in the two low bits of `a_data.z`, which outline vertices leave at zero. */
+const INTERIOR_VERTEX = 1;
+
+/** Marks, in the same bits, a vertex the shader moves one pixel out of the interior, see {@link addInteriorEdge}. */
+const INTERIOR_EDGE_VERTEX = 2;
 
 type LineClips = {
     start: number;
@@ -281,11 +291,42 @@ export class LineBucket implements Bucket {
         const roundLimit = layout.get('line-round-limit').evaluate(feature, {});
         this.lineClips = this.lineFeatureClips(feature);
 
+        if (layout.get('line-fill') && VectorTileFeature.types[feature.type] === 'Polygon') {
+            this.addInterior(geometry, canonical, subdivisionGranularity);
+        }
+
         for (const line of geometry) {
             this.addLine(line, feature, join, cap, miterLimit, roundLimit, canonical, subdivisionGranularity);
         }
 
         this.programConfigurations.populatePaintArrays(this.layoutVertexArray.length, feature, index, {imagePositions, dashPositions, canonical});
+    }
+
+    /**
+     * Writes the interior triangles before the outline of the same feature, in the same buffers.
+     * The GPU draws primitives in index order, so each feature is painted whole before the next one.
+     */
+    private addInterior(geometry: Point[][], canonical: CanonicalTileID, subdivisionGranularity: SubdivisionGranularitySetting): void {
+        const granularity = subdivisionGranularity.fill.getGranularityForZoomLevel(canonical.z);
+        for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
+            const mesh = subdividePolygon(polygon, canonical, granularity);
+            const interiorLength = mesh.verticesFlattened.length / 2;
+            const extrudes = addInteriorEdge(polygon, canonical, mesh);
+
+            fillLargeMeshArrays(
+                (x, y, index) => {
+                    const copy = index - interiorLength;
+                    const extrudeX = copy < 0 ? 0 : extrudes[copy * 2];
+                    const extrudeY = copy < 0 ? 0 : extrudes[copy * 2 + 1];
+                    this.layoutVertexArray.emplaceBack(
+                        x, y,
+                        Math.round(EXTRUDE_SCALE * extrudeX) + 128,
+                        Math.round(EXTRUDE_SCALE * extrudeY) + 128,
+                        copy < 0 ? INTERIOR_VERTEX : INTERIOR_EDGE_VERTEX, 0,
+                        0, 0);
+                },
+                this.segments, this.layoutVertexArray, this.indexArray, mesh.verticesFlattened, mesh.indicesTriangles);
+        }
     }
 
     addLine(vertices: Point[], feature: BucketFeature, join: string, cap: string, miterLimit: number, roundLimit: number, canonical: CanonicalTileID | undefined, subdivisionGranularity: SubdivisionGranularitySetting): void {

@@ -6,7 +6,7 @@ import {launchPuppeteer} from '../lib/puppeteer_config.ts';
 
 import type {Page, Browser} from 'puppeteer';
 import type {AddressInfo} from 'net';
-import type {Map} from '../../../dist/maplibre-gl';
+import type {GeoJSONSource, Map} from '../../../dist/maplibre-gl';
 import type * as MapLibreGL from '../../../dist/maplibre-gl';
 
 const testWidth = 800;
@@ -530,6 +530,98 @@ describe('Browser tests', () => {
         expect(pixel[1]).toBeGreaterThan(0);
         expect(pixel[2]).toBeGreaterThan(0);
         expect(pixel[3]).toBeGreaterThan(0);
+    });
+
+    describe('line-fill', () => {
+        /**
+         * Shows two overlapping squares, the red one above the outline of the blue one, and gives back a function that
+         * reads the color drawn where the outline of the blue square passes under the red one.
+         */
+        async function showOverlap() {
+            await page.evaluate(async () => {
+                const square = (from: number, to: number, color: string): GeoJSON.Feature => ({
+                    type: 'Feature',
+                    properties: {color},
+                    geometry: {type: 'Polygon', coordinates: [[[from, from], [to, from], [to, to], [from, to], [from, from]]]}
+                });
+                map.jumpTo({center: [0, 0], zoom: 4});
+                map.setStyle({
+                    version: 8,
+                    sources: {squares: {type: 'geojson', data: {type: 'FeatureCollection', features: [square(-10, 2, 'blue'), square(-2, 10, 'red')]}}},
+                    layers: [{
+                        id: 'squares',
+                        type: 'line',
+                        source: 'squares',
+                        layout: {'line-fill': true},
+                        paint: {'line-fill-color': ['get', 'color'], 'line-color': 'lime', 'line-width': 8}
+                    }]
+                });
+                await map.once('idle');
+            });
+        }
+
+        /** The drawn color at a longitude and latitude, read in a frame of its own since the canvas is cleared after each. */
+        function colorAt(lngLat: [number, number]): Promise<number[]> {
+            return page.evaluate(async (lngLat) => {
+                const gl = map.getCanvas().getContext('webgl2');
+                const color = new Uint8Array(4);
+                const {x, y} = map.project(lngLat);
+                map.once('render', () => {
+                    gl.readPixels(x * devicePixelRatio, gl.drawingBufferHeight - y * devicePixelRatio, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, color);
+                });
+                map.redraw();
+                return Array.from(color);
+            }, lngLat);
+        }
+
+        const blueOutlineUnderRed: [number, number] = [2, 0];
+        const red = [255, 0, 0, 255];
+        const lime = [0, 255, 0, 255];
+
+        test('hides the outline of the polygon below, still so after the context was lost', {retry: 3, timeout: 20000}, async () => {
+            await showOverlap();
+            await expect(colorAt(blueOutlineUnderRed)).resolves.toEqual(red);
+
+            await page.evaluate(async () => {
+                const context = map.getCanvas().getContext('webgl2').getExtension('WEBGL_lose_context');
+                const lost = map.once('webglcontextlost');
+                context.loseContext();
+                await lost;
+                const restored = map.once('webglcontextrestored');
+                setTimeout(() => context.restoreContext(), 50);
+                await restored;
+                await map.once('idle');
+            });
+            await expect(colorAt(blueOutlineUnderRed)).resolves.toEqual(red);
+        });
+
+        test('smooths the edge of a polygon without outline', {retry: 3, timeout: 20000}, async () => {
+            await showOverlap();
+            // The edge covers 3/8 of a pixel whose center it leaves outside.
+            const edge = 0.625 / deviceScaleFactor * 360 / (512 * 2 ** 4);
+            await page.evaluate(async (west) => {
+                map.setPaintProperty('squares', 'line-width', 0);
+                map.getSource<GeoJSONSource>('squares').setData({
+                    type: 'Polygon',
+                    coordinates: [[[west, -5], [west + 10, -5], [west + 10, 5], [west, 5], [west, -5]]]
+                });
+                map.setPaintProperty('squares', 'line-fill-color', 'red');
+                await map.once('idle');
+            }, edge);
+            const [, , , alpha] = await colorAt([edge, 0]);
+            expect(alpha).toBeGreaterThan(32);
+            expect(alpha).toBeLessThan(160);
+        });
+
+        test('draws every outline above every interior on demand, without reloading tiles', {retry: 3, timeout: 20000}, async () => {
+            await showOverlap();
+            await page.evaluate(() => maplibregl.setLineFillByFeature(false));
+            await expect(colorAt(blueOutlineUnderRed)).resolves.toEqual(lime);
+            await expect(colorAt([6, 6])).resolves.toEqual(red);
+
+            await page.evaluate(() => maplibregl.setLineFillByFeature(true));
+            await expect(colorAt(blueOutlineUnderRed)).resolves.toEqual(red);
+        });
     });
 
     test('Map does not log invalid WebGL warnings on context loss/restore', async () => {

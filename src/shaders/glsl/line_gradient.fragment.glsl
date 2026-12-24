@@ -30,7 +30,7 @@ void main() {
     // entire line, the gradient ramp is stored in a texture.
     vec4 color = texture(u_image, v_uv);
 
-    fragColor = color * (alpha * opacity);
+    fragColor = paintInterior(color * (alpha * opacity));
 
     #ifdef GLOBE
     if (v_depth > 1.0) {

@@ -37,8 +37,17 @@ void main() {
     #pragma maplibre: initialize lowp float offset
     #pragma maplibre: initialize mediump float width
 
+    v_interior = interiorCoverage(a_data.z);
+    if (v_interior >= 0.0) {
+        gl_Position = projectInterior(vec2(a_pos_normal), vec2(ivec2(a_data.xy) - 128) * scale, u_translation, u_ratio);
+        #ifdef GLOBE
+        v_depth = gl_Position.z / gl_Position.w;
+        #endif
+        return;
+    }
+
     // Move vertex outside clip space to discard triangle when opacity is negligible
-    if (opacity < 0.01) {
+    if (opacity < 0.01 || OUTLINE_HIDDEN) {
         gl_Position = vec4(-2.0, -2.0, -2.0, 1.0);
         return;
     }

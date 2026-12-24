@@ -11,6 +11,7 @@ import {
 import {clamp, nextPowerOfTwo} from '../../util/util.ts';
 import {renderColorRamp} from '../../util/color_ramp.ts';
 import {EXTENT} from '../../data/extent.ts';
+import {config} from '../../util/config.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
@@ -144,20 +145,37 @@ function bindGradientAndDashTextures(
 export function drawLine(painter: Painter, tileManager: TileManager, layer: LineStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
     if (frameRenderContext.currentPass !== 'translucent') return;
 
+    if (layer.layout.get('line-fill') && !config.LINE_FILL_BY_FEATURE) {
+        drawLineLayer(painter, tileManager, layer, coords, frameRenderContext, ['#define LINE_INTERIOR_ONLY']);
+        drawLineLayer(painter, tileManager, layer, coords, frameRenderContext, ['#define LINE_OUTLINE_ONLY']);
+        return;
+    }
+    drawLineLayer(painter, tileManager, layer, coords, frameRenderContext, []);
+}
+
+function drawLineLayer(
+    painter: Painter,
+    tileManager: TileManager,
+    layer: LineStyleLayer,
+    coords: OverscaledTileID[],
+    frameRenderContext: FrameRenderContext,
+    defines: string[]
+) {
     const opacity = layer.paint.get('line-opacity');
     const width = layer.paint.get('line-width');
     const layerOpacity = layer.paint.get('line-layer-opacity');
-    if (opacity.constantOr(1) === 0 || width.constantOr(1) === 0 || layerOpacity === 0) return;
+    const outlineHidden = opacity.constantOr(1) === 0 || width.constantOr(1) === 0;
+    if ((outlineHidden && !layer.layout.get('line-fill')) || layerOpacity === 0) return;
 
     const layerBlend = layer.paint.get('line-layer-blend');
     if (layerOpacity < 1 || layerBlend !== 'normal') {
         const results = prepareDrawLayerComposite(painter, tileManager, layer, coords, frameRenderContext);
-        drawLineTiles(painter, tileManager, layer, coords, frameRenderContext);
+        drawLineTiles(painter, tileManager, layer, coords, frameRenderContext, defines);
         drawLayerComposite(painter, layerOpacity, layerBlend, results, layer, frameRenderContext);
         return;
     }
 
-    drawLineTiles(painter, tileManager, layer, coords, frameRenderContext);
+    drawLineTiles(painter, tileManager, layer, coords, frameRenderContext, defines);
 }
 
 function drawLineTiles(
@@ -165,7 +183,8 @@ function drawLineTiles(
     tileManager: TileManager,
     layer: LineStyleLayer,
     coords: OverscaledTileID[],
-    frameRenderContext: FrameRenderContext
+    frameRenderContext: FrameRenderContext,
+    defines: string[]
 ) {
     const depthMode = frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
@@ -201,7 +220,7 @@ function drawLineTiles(
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
         const prevProgram = context.program.get();
-        const program = frameRenderContext.useProgram(programId, programConfiguration);
+        const program = frameRenderContext.useProgram(programId, programConfiguration, false, defines);
         const programChanged = firstTile || program.program !== prevProgram;
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 
