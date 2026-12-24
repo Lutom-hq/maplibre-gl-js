@@ -854,8 +854,8 @@ async function createServer() {
         })
     );
 
-    await new Promise<void>((resolve) => server.listen(2900, '0.0.0.0', resolve));
-    await new Promise<void>((resolve) => mvtServer.listen(2901, '0.0.0.0', resolve));
+    await new Promise<void>((resolve) => server.listen(2900, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => mvtServer.listen(2901, '127.0.0.1', resolve));
 
     return {server, mvtServer};
 }

@@ -61,7 +61,7 @@ describe('Bundler examples', () => {
                 .find((candidate) => existsSync(path.join(candidate, 'index.html'))) ?? dir;
 
             const server: Server = http.createServer(st(root));
-            await new Promise<void>((resolve) => server.listen(resolve));
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
             const port = (server.address() as AddressInfo).port;
 
             const consoleMessages: string[] = [];

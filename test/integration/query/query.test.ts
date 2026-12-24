@@ -110,7 +110,7 @@ describe('query tests', () => {
             });
         });
         browser = await launchPuppeteer();
-        await new Promise<void>((resolve) => server.listen(resolve));
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
         const port = (server.address() as AddressInfo).port;
         page = await browser.newPage();
         workers = await startCoverage(page);
