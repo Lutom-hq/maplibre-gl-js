@@ -1,3 +1,15 @@
+> [!IMPORTANT]
+> **Unofficial version, modified by Lutom.** It is neither supported nor endorsed by the MapLibre project. The original project is [maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js): please report issues there only if they also happen with the original version.
+>
+> Based on MapLibre GL JS 6.15.0. What changes:
+>
+> - `fill-layer-blend` and `line-layer-blend`: blend a whole fill or line layer with the map below (normal, multiply, screen, overlay, color, luminosity, lighter).
+> - `line-fill`, `line-fill-color` and `line-fill-opacity`: a line layer draws the interior and the outline of each polygon in order, so that a polygon hides the outline of the one below. `setLineFillByFeature(false)` goes back to every outline above every interior.
+> - The bundled style specification, 26.4.4-lutom.2, describes these properties.
+> - The integration test servers listen on the loopback interface only.
+>
+> Installable archives are attached to the [releases](https://github.com/Lutom-hq/maplibre-gl-js/releases). Same license as the original, BSD-3-Clause ([LICENSE.txt](LICENSE.txt)). Everything below this note is the original README.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://maplibre.org/img/maplibre-logos/maplibre-logo-for-dark-bg.svg">
