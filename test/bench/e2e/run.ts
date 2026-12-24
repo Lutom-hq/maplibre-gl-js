@@ -46,7 +46,7 @@ function createServer(): Promise<http.Server> {
             });
         });
     });
-    return new Promise((resolve) => server.listen(PORT, () => resolve(server)));
+    return new Promise((resolve) => server.listen(PORT, '127.0.0.1', () => resolve(server)));
 }
 
 function measureInPage(page: Page, bundleUrl: string): Promise<{version: string; metrics: Record<string, number>}> {

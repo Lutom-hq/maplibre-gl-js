@@ -26,7 +26,7 @@ describe('Browser tests', () => {
         server = http.createServer(
             st(process.cwd())
         );
-        await new Promise<void>((resolve) => server.listen(resolve));
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 
         browser = await launchPuppeteer();
 
