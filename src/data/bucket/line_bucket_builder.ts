@@ -138,7 +138,7 @@ export class LineBucketBuilder implements BucketBuilder {
     }
 
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
-        this.hasDependencies = hasPattern('line', this.bucket.layers, options) || this.hasLineDasharray(this.bucket.layers);
+        this.hasDependencies = hasPattern('line', this.bucket.layers, options) || hasPattern('line-fill', this.bucket.layers, options) || this.hasLineDasharray(this.bucket.layers);
         const lineSortKey = this.bucket.layers[0].layout.get('line-sort-key');
         const sortFeaturesByKey = !lineSortKey.isConstant();
         const bucketFeatures: BucketFeature[] = [];
@@ -196,6 +196,8 @@ export class LineBucketBuilder implements BucketBuilder {
         const {geometry, index, sourceLayerIndex} = bucketFeature;
 
         if (this.hasDependencies) {
+            // Comes first: `line-pattern` replaces `line-fill-pattern` where a layer sets both
+            addPatternDependencies('line-fill', this.bucket.layers, bucketFeature, {zoom: this.bucket.zoom}, options);
             if (hasPattern('line', this.bucket.layers, options)) {
                 addPatternDependencies('line', this.bucket.layers, bucketFeature, {zoom: this.bucket.zoom}, options);
             } else if (this.hasLineDasharray(this.bucket.layers)) {

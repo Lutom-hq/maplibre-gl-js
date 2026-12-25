@@ -5,8 +5,10 @@ import {
     linePatternUniformValues,
     lineSDFUniformValues,
     lineGradientUniformValues,
-    lineGradientSDFUniformValues
+    lineGradientSDFUniformValues,
+    LINE_FILL_PATTERN
 } from '../program/line_program.ts';
+import {patternUniformValues} from '../program/pattern.ts';
 import {clamp, nextPowerOfTwo} from '../../util/util.ts';
 import {renderColorRamp} from '../../util/color_ramp.ts';
 import {EXTENT} from '../../data/extent.ts';
@@ -26,6 +28,9 @@ import type {Tile} from '../../tile/tile.ts';
 import type {Context} from '../context.ts';
 import type {ProgramConfiguration} from '../../data/program_configuration.ts';
 import type {RGBAImage} from '../../util/image.ts';
+
+/** Units 0 and 1 hold the images of the outline, 2 and 3 those of the terrain. */
+const FILL_PATTERN_TEXTURE_UNIT = 4;
 
 type GradientTexture = {
     texture?: Texture;
@@ -197,6 +202,7 @@ function drawLineTiles(
 
     const gradient = layer.paint.get('line-gradient');
     const crossfade = layer.getCrossfadeParameters();
+    const fillPattern = !image && layer.layout.get('line-fill') && layer.paint.get('line-fill-pattern');
 
     let programId: string;
     if (image) programId = 'linePattern';
@@ -221,7 +227,10 @@ function drawLineTiles(
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
         const prevProgram = context.program.get();
-        const program = frameRenderContext.useProgram(programId, programConfiguration, false, defines);
+        // Until its images are there, or without them, the interior keeps its color and its outline
+        const isPatterned = fillPattern && !!fillPattern.constantOr(1 as any) && tile.patternsLoaded();
+        const program = frameRenderContext.useProgram(programId, programConfiguration, false,
+            isPatterned ? [...defines, LINE_FILL_PATTERN] : defines);
         const programChanged = firstTile || program.program !== prevProgram;
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 
@@ -256,6 +265,14 @@ function drawLineTiles(
             bindGradientTextures(tileManager, context, gl, layer, bucket, coord, frameRenderContext);
         } else {
             uniformValues = lineUniformValues(projectedCamera, tile, layer, pixelRatio);
+        }
+
+        if (isPatterned) {
+            updatePatternPositionsInProgram(programConfiguration, 'line-fill-pattern', fillPattern.constantOr(null), tile, layer);
+            uniformValues = {...patternUniformValues(crossfade, projectedCamera, tile), ...uniformValues, 'u_fill_image': FILL_PATTERN_TEXTURE_UNIT};
+            context.activeTexture.set(gl.TEXTURE0 + FILL_PATTERN_TEXTURE_UNIT);
+            tile.imageAtlasTexture.bind('linear', 'clamp-to-edge');
+            programConfiguration.updatePaintBuffers(crossfade);
         }
 
         const stencil = frameRenderContext.stencilModeForClipping(coord);

@@ -7,3 +7,8 @@ export const patternAttributes: StructArrayLayout = createLayout([
     {name: 'a_pixel_ratio_from', components: 1, type: 'Uint16'},
     {name: 'a_pixel_ratio_to', components: 1, type: 'Uint16'},
 ]);
+
+/** Everything `patternAttributes` holds, packed into one attribute by `packPatternPositions`. */
+export const packedPatternAttributes: StructArrayLayout = createLayout([
+    {name: 'a_fill_pattern', components: 4, type: 'Uint32'},
+]);

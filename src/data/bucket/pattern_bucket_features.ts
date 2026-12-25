@@ -44,10 +44,10 @@ export function addPatternDependencies(type: string, layers: PatternStyleLayers,
             min = min?.name ? min.name : min;
             mid = mid?.name ? mid.name : mid;
             max = max?.name ? max.name : max;
-            // add to patternDependencies
-            patterns[min] = true;
-            patterns[mid] = true;
-            patterns[max] = true;
+            // add to patternDependencies, unless the feature has no pattern
+            for (const name of [min, mid, max]) {
+                if (name) patterns[name] = true;
+            }
 
             // save for layout
             patternFeature.patterns[layer.id] = {min, mid, max};

@@ -41,6 +41,8 @@ import hillshadeFrag from './glsl/hillshade.fragment.glsl.g.ts';
 import hillshadeVert from './glsl/hillshade.vertex.glsl.g.ts';
 import lineInteriorFrag from './glsl/_line_interior.fragment.glsl.g.ts';
 import lineInteriorVert from './glsl/_line_interior.vertex.glsl.g.ts';
+import lineInteriorPatternFrag from './glsl/_line_interior_pattern.fragment.glsl.g.ts';
+import lineInteriorPatternVert from './glsl/_line_interior_pattern.vertex.glsl.g.ts';
 import lineFrag from './glsl/line.fragment.glsl.g.ts';
 import lineVert from './glsl/line.vertex.glsl.g.ts';
 import lineGradientFrag from './glsl/line_gradient.fragment.glsl.g.ts';
@@ -147,11 +149,11 @@ export const shaders: {
     fillExtrusionPattern: prepare(fillExtrusionPatternFrag, fillExtrusionPatternVert),
     hillshadePrepare: prepare(hillshadePrepareFrag, hillshadePrepareVert),
     hillshade: prepare(hillshadeFrag, hillshadeVert),
-    line: prepareLine(lineFrag, lineVert),
-    lineGradient: prepareLine(lineGradientFrag, lineGradientVert),
+    line: preparePatternableLine(lineFrag, lineVert),
+    lineGradient: preparePatternableLine(lineGradientFrag, lineGradientVert),
     linePattern: prepareLine(linePatternFrag, linePatternVert),
-    lineSDF: prepareLine(lineSDFFrag, lineSDFVert),
-    lineGradientSDF: prepareLine(lineGradientSDFFrag, lineGradientSDFVert),
+    lineSDF: preparePatternableLine(lineSDFFrag, lineSDFVert),
+    lineGradientSDF: preparePatternableLine(lineGradientSDFFrag, lineGradientSDFVert),
     layerComposite: prepare(layerCompositeFrag, layerCompositeVert),
     raster: prepare(rasterFrag, rasterVert),
     symbolIcon: prepare(symbolIconFrag, symbolIconVert),
@@ -170,6 +172,14 @@ function prepareLine(fragmentSource: string, vertexSource: string): PreparedShad
     return prepare(`${lineInteriorFrag}\n${fragmentSource}`, `${lineInteriorVert}\n${vertexSource}`);
 }
 
+/**
+ * Prepares a shader of line layers that also draws `line-fill-pattern`. The one of `line-pattern` does not:
+ * with one pattern more it would need more than the 16 vertex attributes a GPU is sure to have.
+ */
+function preparePatternableLine(fragmentSource: string, vertexSource: string): PreparedShader {
+    return prepare(`${lineInteriorPatternFrag}\n${lineInteriorFrag}\n${fragmentSource}`, `${lineInteriorPatternVert}\n${lineInteriorVert}\n${vertexSource}`);
+}
+
 /** Expand #pragmas to #ifdefs, extract attributes and uniforms */
 function prepare(fragmentSource: string, vertexSource: string): PreparedShader {
     const re = /#pragma maplibre: ([\w]+) ([\w]+) ([\w]+) ([\w]+)/g;
@@ -181,6 +191,9 @@ function prepare(fragmentSource: string, vertexSource: string): PreparedShader {
 
     const staticLayoutCount = vertexAttributes ? vertexAttributes.length : 0;
     let locationCounter = staticLayoutCount;
+
+    // The interior of polygons leaves its locations to the linker: numbered here, they would push the last ones past the limit
+    const layoutLocation = (name: string) => name.startsWith('fill_') ? '' : `layout(location = ${locationCounter++}) `;
 
     const fragmentPragmas = {};
 
@@ -204,23 +217,22 @@ uniform ${precision} ${type} u_${name};
     });
 
     vertexSource = vertexSource.replace(re, (match, operation, precision, type, name) => {
-        const attrType = type === 'float' ? 'vec2' : 'vec4';
+        const attrType = type === 'float' ? 'vec2' : type === 'uvec4' ? 'uvec4' : 'vec4';
         const unpackType = name.match(/color/) ? 'color' : attrType;
 
         if (fragmentPragmas[name]) {
             if (operation === 'define') {
-                const loc = locationCounter++;
                 return `
 #ifndef HAS_UNIFORM_u_${name}
 uniform lowp float u_${name}_t;
-layout(location = ${loc}) in ${precision} ${attrType} a_${name};
+${layoutLocation(name)}in ${precision} ${attrType} a_${name};
 out ${precision} ${type} ${name};
 #else
 uniform ${precision} ${type} u_${name};
 #endif
 `;
             } else /* if (operation === 'initialize') */ {
-                if (unpackType === 'vec4') {
+                if (unpackType === 'vec4' || unpackType === 'uvec4') {
                     // vec4 attributes are only used for cross-faded properties, and are not packed
                     return `
 #ifndef HAS_UNIFORM_u_${name}
@@ -241,17 +253,16 @@ uniform ${precision} ${type} u_${name};
             }
         } else {
             if (operation === 'define') {
-                const loc = locationCounter++;
                 return `
 #ifndef HAS_UNIFORM_u_${name}
 uniform lowp float u_${name}_t;
-layout(location = ${loc}) in ${precision} ${attrType} a_${name};
+${layoutLocation(name)}in ${precision} ${attrType} a_${name};
 #else
 uniform ${precision} ${type} u_${name};
 #endif
 `;
             } else /* if (operation === 'initialize') */ {
-                if (unpackType === 'vec4') {
+                if (unpackType === 'vec4' || unpackType === 'uvec4') {
                     // vec4 attributes are only used for cross-faded properties, and are not packed
                     return `
 #ifndef HAS_UNIFORM_u_${name}

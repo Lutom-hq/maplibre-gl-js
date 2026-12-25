@@ -15,7 +15,11 @@ layout(location = 1) in uvec4 a_data;
 layout(location = 2) in vec2 a_offset_normal;
 layout(location = 3) in float a_uv_x;
 layout(location = 4) in float a_split_index;
+#ifdef LINE_DASHES_IGNORE_OFFSET
+const float a_offset_distance = 0.0;
+#else
 layout(location = 5) in float a_offset_distance;
+#endif
 
 uniform vec2 u_translation;
 uniform mediump float u_ratio;

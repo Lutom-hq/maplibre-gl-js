@@ -1,6 +1,7 @@
 import {type PreparedShader, shaders} from '../shaders/shaders.ts';
 import {VertexArrayObject} from './vertex_array_object.ts';
 import {terrainPreludeUniforms, type TerrainPreludeUniformsType} from './program/terrain_program.ts';
+import {fitLineAttributes} from './program/line_program.ts';
 import {applyUBOBindings} from './uniform_buffer.ts';
 import {bindProjectionUniformBuffer} from './projection_uniform_buffer.ts';
 import {updateTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
@@ -105,7 +106,7 @@ export class Program<Us extends UniformBindings> {
             defines.push(projectionDefine);
         }
         if (extraDefines) {
-            defines.push(...extraDefines);
+            defines.push(...fitLineAttributes(source, dynamicAttrInfo, extraDefines));
         }
 
         const fragmentSource = defines.concat(shaders.prelude.fragmentSource, projectionPrelude.fragmentSource, source.fragmentSource).join('\n');

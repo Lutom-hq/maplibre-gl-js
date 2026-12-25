@@ -2,13 +2,13 @@ import {packUint8ToFloat} from '../shaders/encode_attribute.ts';
 import {type Color, supportsPropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 import {register} from '../util/web_worker_transfer.ts';
 import {PossiblyEvaluatedPropertyValue} from '../style/properties.ts';
-import {StructArrayLayout1f4, StructArrayLayout2f8, StructArrayLayout4f16, PatternLayoutArray, DashLayoutArray} from './array_types.g.ts';
+import {StructArrayLayout1f4, StructArrayLayout2f8, StructArrayLayout4f16, PatternLayoutArray, PackedPatternLayoutArray, DashLayoutArray} from './array_types.g.ts';
 import {clamp} from '../util/util.ts';
-import {patternAttributes} from './bucket/pattern_attributes.ts';
+import {packedPatternAttributes, patternAttributes} from './bucket/pattern_attributes.ts';
 import {dashAttributes} from './bucket/dash_attributes.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {FeaturePositionMap} from './feature_position_map.ts';
-import {Uniform1f, UniformColor, Uniform4f} from '../webgl/uniform_binding.ts';
+import {Uniform1f, UniformColor, Uniform4f, Uniform4ui} from '../webgl/uniform_binding.ts';
 
 import type {CanonicalTileID} from '../tile/tile_id.ts';
 import type {Context} from '../webgl/context.ts';
@@ -44,6 +44,20 @@ function packColor(color: Color): [number, number] {
         packUint8ToFloat(255 * color.r, 255 * color.g),
         packUint8ToFloat(255 * color.b, 255 * color.a)
     ];
+}
+
+/**
+ * Packs the positions and the pixel ratios of both images of a crossfade into the 128 bits of one vertex attribute.
+ *
+ * Each of the four integers holds a coordinate of the `from` image in its bits 0 to 13, the same one of the `to` image
+ * in its bits 14 to 27, and a digit of a pixel ratio in its bits 28 to 31: the units then the sixteenths of `from`,
+ * the units then the sixteenths of `to`. An atlas, close to a square, stays far below 16384 pixels.
+ */
+export function packPatternPositions(from: number[], to: number[], pixelRatioFrom: number, pixelRatioTo: number): [number, number, number, number] {
+    const [ratioFrom, ratioTo] = [pixelRatioFrom, pixelRatioTo].map(ratio => clamp(Math.round(ratio * 16), 1, 255));
+    const digits = [ratioFrom >> 4, ratioFrom & 15, ratioTo >> 4, ratioTo & 15];
+    const pack = (i: number) => (from[i] | to[i] << 14 | digits[i] << 28) >>> 0;
+    return [pack(0), pack(1), pack(2), pack(3)];
 }
 
 type PaintOptions = {
@@ -175,6 +189,10 @@ class CrossFadedConstantBinder implements UniformBinder {
             value = this.patternTo;
         } else if (uniformName === 'u_pattern_from') {
             value = this.patternFrom;
+        } else if (uniformName === 'u_fill_pattern') {
+            value = this.patternFrom ?
+                packPatternPositions(this.patternFrom, this.patternTo, this.pixelRatioFrom, this.pixelRatioTo) :
+                [0, 0, 0, 0];
         } else if (uniformName === 'u_dasharray_to') {
             value = this.dashTo;
         } else if (uniformName === 'u_dasharray_from') {
@@ -191,6 +209,7 @@ class CrossFadedConstantBinder implements UniformBinder {
     }
 
     getBinding(context: Context, location: WebGLUniformLocation, name: string): UniformBinding {
+        if (name === 'u_fill_pattern') return new Uniform4ui(context, location);
         return (name.startsWith('u_pattern') || name.startsWith('u_dasharray_')) ?
             new Uniform4f(context, location) :
             new Uniform1f(context, location);
@@ -452,6 +471,17 @@ class CrossFadedPatternBinder extends CrossFadedBinder<ImagePosition> {
     }
 }
 
+/** Leaves zeros, which the shader reads as no pattern, for a feature whose image is empty or missing. */
+class CrossFadedPackedPatternBinder extends CrossFadedPatternBinder {
+    getVertexAttributes(): StructArrayMember[] {
+        return packedPatternAttributes.members;
+    }
+
+    protected emplace(array: StructArray, index: number, fromPos: ImagePosition, toPos: ImagePosition): void {
+        array.emplace(index, ...packPatternPositions(fromPos.tlbr, toPos.tlbr, fromPos.pixelRatio, toPos.pixelRatio));
+    }
+}
+
 class CrossFadedDasharrayBinder extends CrossFadedBinder<DashEntry> {
     protected getPositions(options: PaintOptions): {[_: string]: DashEntry} {
         return options.dashPositions;
@@ -525,10 +555,12 @@ export class ProgramConfiguration {
 
             } else if (expression.kind === 'source' || isCrossFaded) {
                 const StructArrayLayout = layoutType(property, type, 'source');
+                const CrossFadedBinderType =
+                    property === 'line-dasharray' ? CrossFadedDasharrayBinder :
+                        property === 'line-fill-pattern' ? CrossFadedPackedPatternBinder :
+                            CrossFadedPatternBinder;
                 this.binders[property] = isCrossFaded ?
-                    property === 'line-dasharray' ?
-                        new CrossFadedDasharrayBinder(expression as CompositeExpression, type, useIntegerZoom, zoom, StructArrayLayout, layer.id) :
-                        new CrossFadedPatternBinder(expression as CompositeExpression, type, useIntegerZoom, zoom, StructArrayLayout, layer.id) :
+                    new CrossFadedBinderType(expression as CompositeExpression, type, useIntegerZoom, zoom, StructArrayLayout, layer.id) :
                     new SourceExpressionBinder(expression as SourceExpression, names, type, StructArrayLayout);
                 keys.push(`/a_${property}`);
 
@@ -773,6 +805,7 @@ function paintAttributeNames(property: string, type: string) {
         'line-gap-width': ['gapwidth'],
         'line-dasharray': ['dasharray_to', 'dasharray_from'],
         'line-pattern': ['pattern_to', 'pattern_from', 'pixel_ratio_to', 'pixel_ratio_from'],
+        'line-fill-pattern': ['fill_pattern'],
         'fill-pattern': ['pattern_to', 'pattern_from', 'pixel_ratio_to', 'pixel_ratio_from'],
         'fill-extrusion-pattern': ['pattern_to', 'pattern_from', 'pixel_ratio_to', 'pixel_ratio_from'],
     };
@@ -785,6 +818,10 @@ function getLayoutException(property: string) {
         'line-pattern': {
             'source': PatternLayoutArray,
             'composite': PatternLayoutArray
+        },
+        'line-fill-pattern': {
+            'source': PackedPatternLayoutArray,
+            'composite': PackedPatternLayoutArray
         },
         'fill-pattern': {
             'source': PatternLayoutArray,
@@ -823,6 +860,7 @@ register('ConstantBinder', ConstantBinder);
 register('CrossFadedConstantBinder', CrossFadedConstantBinder);
 register('SourceExpressionBinder', SourceExpressionBinder);
 register('CrossFadedPatternBinder', CrossFadedPatternBinder);
+register('CrossFadedPackedPatternBinder', CrossFadedPackedPatternBinder);
 register('CrossFadedDasharrayBinder', CrossFadedDasharrayBinder);
 register('CompositeExpressionBinder', CompositeExpressionBinder);
 register('ProgramConfiguration', ProgramConfiguration, {omit: ['_buffers']});

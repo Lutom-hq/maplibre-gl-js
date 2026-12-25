@@ -5,17 +5,30 @@ import {translatePosition} from '../../util/util.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {Tile} from '../../tile/tile.ts';
+import type {PatternUniformsType} from './pattern.ts';
 import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import type {LineAtlas} from '../../render/line_atlas.ts';
 import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
+import type {PreparedShader} from '../../shaders/shaders.ts';
 
-export type LineUniformsType = {
+/** Makes a line program draw `line-fill-pattern`. */
+export const LINE_FILL_PATTERN = '#define LINE_FILL_PATTERN';
+
+/** Makes a line program measure dashes along the line, without the attribute that corrects them for its offset. */
+const LINE_DASHES_IGNORE_OFFSET = '#define LINE_DASHES_IGNORE_OFFSET';
+
+type LineFillPatternUniformsType = Omit<PatternUniformsType, 'u_image'> & {
+    'u_fill_image': Uniform1i;
+};
+
+/** The first uniforms belong to programs that draw `line-fill-pattern`: the others leave them out. */
+export type LineUniformsType = Partial<LineFillPatternUniformsType> & {
     'u_translation': Uniform2f;
     'u_ratio': Uniform1f;
 };
 
-export type LineGradientUniformsType = {
+export type LineGradientUniformsType = Partial<LineFillPatternUniformsType> & {
     'u_translation': Uniform2f;
     'u_ratio': Uniform1f;
     'u_image': Uniform1i;
@@ -31,7 +44,7 @@ export type LinePatternUniformsType = {
     'u_fade': Uniform1f;
 };
 
-export type LineSDFUniformsType = {
+export type LineSDFUniformsType = Partial<LineFillPatternUniformsType> & {
     'u_translation': Uniform2f;
     'u_ratio': Uniform1f;
     'u_tileratio': Uniform1f;
@@ -43,7 +56,7 @@ export type LineSDFUniformsType = {
     'u_lineatlas_height': Uniform1f;
 };
 
-export type LineGradientSDFUniformsType = {
+export type LineGradientSDFUniformsType = Partial<LineFillPatternUniformsType> & {
     'u_translation': Uniform2f;
     'u_ratio': Uniform1f;
     'u_image': Uniform1i;
@@ -57,12 +70,46 @@ export type LineGradientSDFUniformsType = {
     'u_lineatlas_height': Uniform1f;
 };
 
+/** Vertex attributes every GPU is sure to have. */
+const GUARANTEED_ATTRIBUTES = 16;
+
+/**
+ * Keeps a program that also draws the interior of polygons within {@link GUARANTEED_ATTRIBUTES}, past which it would not link.
+ *
+ * Only dashes along an offset, a pattern and nearly every other property set by expressions reach that limit together.
+ * Dashes are then measured along the line rather than along its offset, and a pattern that still does not fit is left out.
+ *
+ * @param binderAttributes - the attributes of the properties set by expressions
+ * @returns the defines to compile the program with
+ */
+export function fitLineAttributes(source: PreparedShader, binderAttributes: string[], defines: string[]): string[] {
+    const used = binderAttributes.filter(name => source.vertexSource.includes(` ${name};`));
+    const withoutPattern = defines.filter(define => define !== LINE_FILL_PATTERN);
+    const options = [defines, withoutPattern].flatMap(option => [option, [...option, LINE_DASHES_IGNORE_OFFSET]]);
+    return options.find(option => {
+        const count = used.filter(name => option.includes(LINE_FILL_PATTERN) || !name.startsWith('a_fill_pattern')).length;
+        const dropped = option.includes(LINE_DASHES_IGNORE_OFFSET) ? 1 : 0;
+        return (source.staticAttributes?.length ?? 0) + count - dropped <= GUARANTEED_ATTRIBUTES;
+    }) ?? defines;
+}
+
+const lineFillPatternUniforms = (context: Context, locations: UniformLocations): Partial<LineFillPatternUniformsType> => locations.u_fill_image ? {
+    'u_fill_image': new Uniform1i(context, locations.u_fill_image),
+    'u_texsize': new Uniform2f(context, locations.u_texsize),
+    'u_scale': new Uniform3f(context, locations.u_scale),
+    'u_fade': new Uniform1f(context, locations.u_fade),
+    'u_pixel_coord_upper': new Uniform2f(context, locations.u_pixel_coord_upper),
+    'u_pixel_coord_lower': new Uniform2f(context, locations.u_pixel_coord_lower)
+} : {};
+
 const lineUniforms = (context: Context, locations: UniformLocations): LineUniformsType => ({
+    ...lineFillPatternUniforms(context, locations),
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
 });
 
 const lineGradientUniforms = (context: Context, locations: UniformLocations): LineGradientUniformsType => ({
+    ...lineFillPatternUniforms(context, locations),
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
     'u_image': new Uniform1i(context, locations.u_image),
@@ -79,6 +126,7 @@ const linePatternUniforms = (context: Context, locations: UniformLocations): Lin
 });
 
 const lineSDFUniforms = (context: Context, locations: UniformLocations): LineSDFUniformsType => ({
+    ...lineFillPatternUniforms(context, locations),
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
     'u_image': new Uniform1i(context, locations.u_image),
@@ -91,6 +139,7 @@ const lineSDFUniforms = (context: Context, locations: UniformLocations): LineSDF
 });
 
 const lineGradientSDFUniforms = (context: Context, locations: UniformLocations): LineGradientSDFUniformsType => ({
+    ...lineFillPatternUniforms(context, locations),
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
     'u_image': new Uniform1i(context, locations.u_image),

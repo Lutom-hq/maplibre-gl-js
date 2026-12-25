@@ -98,6 +98,21 @@ class Uniform4f extends Uniform<vec4> {
     }
 }
 
+class Uniform4ui extends Uniform<vec4> {
+    constructor(context: Context, location: WebGLUniformLocation) {
+        super(context, location);
+        this.current = [0, 0, 0, 0];
+    }
+
+    set(v: vec4): void {
+        if (v[0] !== this.current[0] || v[1] !== this.current[1] ||
+            v[2] !== this.current[2] || v[3] !== this.current[3]) {
+            this.current = v;
+            this.gl.uniform4ui(this.location, v[0], v[1], v[2], v[3]);
+        }
+    }
+}
+
 class UniformColor extends Uniform<Color> {
     constructor(context: Context, location: WebGLUniformLocation) {
         super(context, location);
@@ -182,6 +197,7 @@ export {
     Uniform2f,
     Uniform3f,
     Uniform4f,
+    Uniform4ui,
     UniformColor,
     UniformColorArray,
     UniformFloatArray,

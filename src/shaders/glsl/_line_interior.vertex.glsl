@@ -22,11 +22,16 @@ vec4 projectInterior(vec2 pos, vec2 extrude, vec2 translation, float ratio) {
     #pragma maplibre: initialize highp vec4 fill_color
     #pragma maplibre: initialize lowp float fill_opacity
 
+    float highest_opacity = fill_opacity;
+    #ifdef LINE_FILL_PATTERN
+    v_fill_pattern_opacity = projectInteriorPattern(pos);
+    highest_opacity = max(highest_opacity, v_fill_pattern_opacity);
+    #endif
     #ifdef LINE_OUTLINE_ONLY
-    fill_opacity = 0.0;
+    highest_opacity = 0.0;
     #endif
     // Move vertex outside clip space to discard triangle when opacity is negligible
-    if (fill_opacity < 0.01) return vec4(-2.0, -2.0, -2.0, 1.0);
+    if (highest_opacity < 0.01) return vec4(-2.0, -2.0, -2.0, 1.0);
     vec4 inner = projectTile(pos + translation, pos);
     if (extrude == vec2(0.0)) return inner;
 

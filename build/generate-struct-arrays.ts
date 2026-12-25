@@ -19,7 +19,7 @@ import fillExtrusionAttributes from '../src/data/bucket/fill_extrusion_attribute
 import {lineLayoutAttributes} from '../src/data/bucket/line_attributes.ts';
 import {lineLayoutAttributesExt} from '../src/data/bucket/line_attributes_ext.ts';
 import {lineLayoutAttributesOffset} from '../src/data/bucket/line_attributes_offset.ts';
-import {patternAttributes} from '../src/data/bucket/pattern_attributes.ts';
+import {packedPatternAttributes, patternAttributes} from '../src/data/bucket/pattern_attributes.ts';
 import {dashAttributes} from '../src/data/bucket/dash_attributes.ts';
 // symbol layer specific arrays
 import {
@@ -143,6 +143,7 @@ const layoutAttributes = {
     lineExt: lineLayoutAttributesExt,
     lineOffset: lineLayoutAttributesOffset,
     pattern: patternAttributes,
+    'packed-pattern': packedPatternAttributes,
     dash: dashAttributes
 };
 for (const name in layoutAttributes) {
