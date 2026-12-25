@@ -204,6 +204,21 @@ describe('LineBucket', () => {
         });
     });
 
+    test('LineBucket requests the images of line-fill-pattern, none for a feature without pattern', () => {
+        const bucket = createLineBucket({id: 'test',
+            layout: {'line-fill': true},
+            paint: {'line-fill-pattern': ['case', ['==', ['get', 'class'], 'main'], 'test-pattern', '']},
+            availableImages: []
+        });
+        const options = createPopulateOptions([]);
+        const builder = new LineBucketBuilder(bucket);
+
+        builder.populate(getFeaturesFromLayer(sourceLayer), options, undefined);
+
+        expect(new Set(builder.patternFeatures.map(feature => (feature.patterns.test as {mid: string}).mid))).toEqual(new Set(['test-pattern', null]));
+        expect(options.patternDependencies).toEqual({'test-pattern': true});
+    });
+
     test('LineBucket line-dasharray with global-state', () => {
         const bucket = createLineBucket({id: 'test',
             paint: {'line-dasharray': ['coalesce', ['get', 'dasharray'], ['global-state', 'dasharray']]},
