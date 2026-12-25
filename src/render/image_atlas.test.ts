@@ -67,6 +67,22 @@ test('a WebGL image is packed into the atlas without copying its blank pixels', 
     expect(copy).toHaveBeenCalledTimes(1);
 });
 
+test('no opaque pixel of a pattern touches the rectangle of an icon, whose quad samples half a pixel past it', () => {
+    const image = (alpha: number): StyleImage => ({data: new RGBAImage({width: 8, height: 8}, new Uint8Array(8 * 8 * 4).fill(alpha)), pixelRatio: 1, sdf: false});
+
+    const {image: atlas, iconPositions} = new ImageAtlas({icon: image(0)}, {a: image(255), b: image(255), c: image(255)});
+
+    const {x, y, w, h} = iconPositions.icon.paddedRect;
+    const opaque = [];
+    for (let i = x - 1; i <= x + w; i++) {
+        for (let j = y - 1; j <= y + h; j++) {
+            if (i < 0 || j < 0 || i >= atlas.width || j >= atlas.height) continue;
+            if (atlas.data[(j * atlas.width + i) * 4 + 3]) opaque.push([i, j]);
+        }
+    }
+    expect(opaque).toEqual([]);
+});
+
 test('patchUpdatedImage lets a WebGL image render its own slot instead of uploading pixels', () => {
     const renderWithWebGL = vi.fn();
     const context = new Context(createNullGL());

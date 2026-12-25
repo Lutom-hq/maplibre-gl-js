@@ -14,6 +14,12 @@ import type {GetImagesResponse} from '../util/actor_messages.ts';
 const IMAGE_PADDING: number = 1;
 export {IMAGE_PADDING};
 
+/**
+ * Empty pixels between two images. The quad of an icon ends at the edge of its padding, where linear filtering
+ * also reads the next pixel: without a gap, it would blend in the padding of a pattern, which repeats its edges.
+ */
+const IMAGE_GAP = 1;
+
 export class ImagePosition {
     paddedRect: Rect;
     pixelRatio: number;
@@ -72,6 +78,9 @@ export class ImagePosition {
     }
 }
 
+/** The place an image takes in the atlas, gap included, and the rectangle it is given there. */
+type PaddedBin = Rect & {paddedRect: Rect};
+
 /**
  * A single tile's packed copy of the icons and patterns its features reference, built in the
  * worker so that the symbol layout can bake the positions within it straight into the vertex
@@ -97,12 +106,16 @@ export class ImageAtlas {
         this.haveRenderCallbacks = [];
         this.patchedUpdateVersion = -1;
 
-        const bins = [];
+        const bins: PaddedBin[] = [];
 
         this.addImages(icons, iconPositions, bins);
         this.addImages(patterns, patternPositions, bins);
 
         const {w, h} = potpack(bins);
+        for (const {x, y, paddedRect} of bins) {
+            paddedRect.x = x;
+            paddedRect.y = y;
+        }
         const image = new RGBAImage({width: w || 1, height: h || 1});
 
         for (const id in icons) {
@@ -133,17 +146,14 @@ export class ImageAtlas {
         this.patternPositions = patternPositions;
     }
 
-    addImages(images: {[_: string]: StyleImage}, positions: {[_: string]: ImagePosition}, bins: Rect[]): void {
+    addImages(images: {[_: string]: StyleImage}, positions: {[_: string]: ImagePosition}, bins: PaddedBin[]): void {
         for (const id in images) {
             const src = images[id];
-            const bin = {
-                x: 0,
-                y: 0,
-                w: src.data.width + 2 * IMAGE_PADDING,
-                h: src.data.height + 2 * IMAGE_PADDING,
-            };
-            bins.push(bin);
-            positions[id] = new ImagePosition(bin, src);
+            const w = src.data.width + 2 * IMAGE_PADDING;
+            const h = src.data.height + 2 * IMAGE_PADDING;
+            const paddedRect = {x: 0, y: 0, w, h};
+            bins.push({x: 0, y: 0, w: w + IMAGE_GAP, h: h + IMAGE_GAP, paddedRect});
+            positions[id] = new ImagePosition(paddedRect, src);
 
             if (src.hasRenderCallback) {
                 this.haveRenderCallbacks.push(id);
