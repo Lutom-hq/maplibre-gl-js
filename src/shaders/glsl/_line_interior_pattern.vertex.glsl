@@ -19,11 +19,11 @@ float projectInteriorPattern(vec2 pos) {
 
     if (fill_pattern == uvec4(0u)) return 0.0;
 
-    v_fill_pattern_from = vec4(fill_pattern & 0x3FFFu);
-    v_fill_pattern_to = vec4((fill_pattern >> 14u) & 0x3FFFu);
-    vec4 sixteenths = vec4(fill_pattern >> 28u);
-    vec2 size_from = (v_fill_pattern_from.zw - v_fill_pattern_from.xy) / (sixteenths.x + sixteenths.y / 16.0);
-    vec2 size_to = (v_fill_pattern_to.zw - v_fill_pattern_to.xy) / (sixteenths.z + sixteenths.w / 16.0);
+    v_fill_pattern_from = vec4(fill_pattern & 0x1FFFu);
+    v_fill_pattern_to = vec4((fill_pattern >> 13u) & 0x1FFFu);
+    vec4 ratios = vec4(fill_pattern >> 26u);
+    vec2 size_from = (v_fill_pattern_from.zw - v_fill_pattern_from.xy) / (ratios.x / 4.0 + ratios.y / 256.0);
+    vec2 size_to = (v_fill_pattern_to.zw - v_fill_pattern_to.xy) / (ratios.z / 4.0 + ratios.w / 256.0);
     v_fill_pattern_pos = vec4(
         get_pattern_pos(u_pixel_coord_upper, u_pixel_coord_lower, u_scale.y * size_from, u_scale.x, pos),
         get_pattern_pos(u_pixel_coord_upper, u_pixel_coord_lower, u_scale.z * size_to, u_scale.x, pos));

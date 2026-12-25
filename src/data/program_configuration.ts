@@ -49,14 +49,14 @@ function packColor(color: Color): [number, number] {
 /**
  * Packs the positions and the pixel ratios of both images of a crossfade into the 128 bits of one vertex attribute.
  *
- * Each of the four integers holds a coordinate of the `from` image in its bits 0 to 13, the same one of the `to` image
- * in its bits 14 to 27, and a digit of a pixel ratio in its bits 28 to 31: the units then the sixteenths of `from`,
- * the units then the sixteenths of `to`. An atlas, close to a square, stays far below 16384 pixels.
+ * Each of the four integers holds a coordinate of the `from` image in its bits 0 to 12, the same one of the `to` image
+ * in its bits 13 to 25, and half of a pixel ratio, counted in 256ths, in its bits 26 to 31: the high then the low half
+ * for `from`, the high then the low half for `to`. An atlas, close to a square, stays far below 8192 pixels.
  */
 export function packPatternPositions(from: number[], to: number[], pixelRatioFrom: number, pixelRatioTo: number): [number, number, number, number] {
-    const [ratioFrom, ratioTo] = [pixelRatioFrom, pixelRatioTo].map(ratio => clamp(Math.round(ratio * 16), 1, 255));
-    const digits = [ratioFrom >> 4, ratioFrom & 15, ratioTo >> 4, ratioTo & 15];
-    const pack = (i: number) => (from[i] | to[i] << 14 | digits[i] << 28) >>> 0;
+    const [ratioFrom, ratioTo] = [pixelRatioFrom, pixelRatioTo].map(ratio => clamp(Math.round(ratio * 256), 1, 4095));
+    const halves = [ratioFrom >> 6, ratioFrom & 63, ratioTo >> 6, ratioTo & 63];
+    const pack = (i: number) => (from[i] | to[i] << 13 | halves[i] << 26) >>> 0;
     return [pack(0), pack(1), pack(2), pack(3)];
 }
 

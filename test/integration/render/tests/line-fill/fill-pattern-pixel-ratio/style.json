@@ -1,0 +1,110 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256,
+      "operations": [
+        [
+          "wait"
+        ],
+        [
+          "addImage",
+          "late",
+          "./sprites/2x.png",
+          {
+            "pixelRatio": 2.033
+          }
+        ],
+        [
+          "wait"
+        ]
+      ]
+    }
+  },
+  "center": [
+    0.17578,
+    0.17578
+  ],
+  "zoom": 9,
+  "sources": {
+    "source": {
+      "type": "geojson",
+      "tolerance": 0,
+      "generateId": true,
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "n": 0,
+              "c": "#e4572e",
+              "o": 0.9,
+              "w": 14,
+              "f": "#ffd166",
+              "fo": 1
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    0.08094,
+                    0.31637
+                  ],
+                  [
+                    0.21801,
+                    0.26633
+                  ],
+                  [
+                    0.16797,
+                    0.12926
+                  ],
+                  [
+                    0.0309,
+                    0.1793
+                  ],
+                  [
+                    0.08094,
+                    0.31637
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "surface",
+      "type": "line",
+      "source": "source",
+      "layout": {
+        "line-fill": true
+      },
+      "paint": {
+        "line-width": 0,
+        "line-fill-pattern": [
+          "case",
+          [
+            "has",
+            "n"
+          ],
+          "late",
+          ""
+        ],
+        "line-fill-opacity": 0
+      }
+    }
+  ]
+}
