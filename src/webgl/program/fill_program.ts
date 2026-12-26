@@ -10,7 +10,6 @@ import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
 import type {Tile} from '../../tile/tile.ts';
-import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 
 export type FillUniformsType = {
     'u_fill_translate': Uniform2f;
@@ -75,13 +74,13 @@ const fillOutlinePatternUniforms = (context: Context, locations: UniformLocation
 });
 
 const fillPatternUniformValues = (
-    projectedCamera: ProjectedCamera,
+    patternZoom: number,
     crossfade: CrossfadeParameters,
     tile: Tile,
     translate: [number, number],
     isSdfPattern: boolean
 ): UniformValues<FillPatternUniformsType> => ({
-    ...patternUniformValues(crossfade, projectedCamera, tile),
+    ...patternUniformValues(crossfade, patternZoom, tile),
     'u_fill_translate': translate,
     'u_sdf_pattern': isSdfPattern ? 1 : 0,
 });
@@ -95,12 +94,12 @@ const fillOutlineUniformValues = (translate: [number, number]): UniformValues<Fi
 });
 
 const fillOutlinePatternUniformValues = (
-    projectedCamera: ProjectedCamera,
+    patternZoom: number,
     crossfade: CrossfadeParameters,
     tile: Tile,
     translate: [number, number],
     isSdfPattern: boolean
-): UniformValues<FillOutlinePatternUniformsType> => fillPatternUniformValues(projectedCamera, crossfade, tile, translate, isSdfPattern);
+): UniformValues<FillOutlinePatternUniformsType> => fillPatternUniformValues(patternZoom, crossfade, tile, translate, isSdfPattern);
 
 export {
     fillUniforms,

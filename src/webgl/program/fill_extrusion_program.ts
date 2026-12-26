@@ -128,6 +128,7 @@ const fillExtrusionUniformValues = (
 
 const fillExtrusionPatternUniformValues = (
     projectedCamera: ProjectedCamera,
+    patternZoom: number,
     light: Readonly<EvaluatedLight>,
     shouldUseVerticalGradient: boolean,
     translate: [number, number],
@@ -139,7 +140,7 @@ const fillExtrusionPatternUniformValues = (
 ): UniformValues<FillExtrusionPatternUniformsType> => {
     return {
         ...fillExtrusionUniformValues(projectedCamera, light, shouldUseVerticalGradient, translate, aoWallIntensity, aoWallRadius),
-        ...patternUniformValues(crossfade, projectedCamera, tile),
+        ...patternUniformValues(crossfade, patternZoom, tile),
         'u_height_factor': -Math.pow(2, coord.overscaledZ) / tile.tileSize / 8
     };
 };

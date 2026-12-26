@@ -597,6 +597,7 @@ export function createFrameRenderData(): FrameRenderData {
         symbolFadeChange: 1,
         variableOffsets: {},
         anisotropicFilterPitch: 20,
+        patternZoomStep: undefined,
         projectionTransition: 0,
         isRenderingGlobe: false,
         projectionShaderVariant: {name: MercatorShaderVariantKey, define: MercatorShaderDefine, prelude: shaders.projectionMercator},

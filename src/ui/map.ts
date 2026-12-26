@@ -335,6 +335,14 @@ export type MapOptions = {
      */
     fadeDuration?: number;
     /**
+     * The zoom step that patterns and dashes are sized on: `background-pattern`, `fill-pattern`, `fill-extrusion-pattern`,
+     * `line-pattern` and `line-dasharray`. Without it they are sized on the integer zoom below the map zoom and stretched
+     * from there, up to twice their size. With a step `s` they are sized on `round(zoom / s) * s`, which keeps them within
+     * `2^(s / 2)` of their size, and their changes across integer zooms are not cross-faded.
+     * @defaultValue undefined
+     */
+    patternZoomStep?: number;
+    /**
      * If `true`, symbols from multiple sources can collide with each other during collision detection. If `false`, collision detection is run separately for the symbols in each source.
      * @defaultValue true
      */
@@ -667,6 +675,7 @@ export class Map extends Evented<MapEventType> {
     _hash: Hash;
     _delegatedListeners: Record<keyof MapEventType, DelegatedListener[]>;
     _fadeDuration: number;
+    _patternZoomStep: number | undefined;
     _crossSourceCollisions: boolean;
     _crossFadingFactor = 1;
     _collectResourceTiming: boolean;
@@ -795,6 +804,11 @@ export class Map extends Evented<MapEventType> {
             throw new Error(`maxPitch must be less than or equal to ${maxPitchThreshold}`);
         }
 
+        const patternZoomStep = resolvedOptions.patternZoomStep;
+        if (patternZoomStep !== undefined && !(patternZoomStep > 0 && Number.isFinite(patternZoomStep))) {
+            throw new Error('patternZoomStep must be a positive number');
+        }
+
         const renderLoop: RenderLoop = {
             requestRenderFrame: (callback) => this._requestRenderFrame(callback),
             cancelRenderFrame: (id) => this._cancelRenderFrame(id)
@@ -827,6 +841,7 @@ export class Map extends Evented<MapEventType> {
         this._terrainSkirtLength = resolvedOptions.terrainSkirtLength;
         this._refreshExpiredTiles = resolvedOptions.refreshExpiredTiles === true;
         this._fadeDuration = resolvedOptions.fadeDuration;
+        this._patternZoomStep = resolvedOptions.patternZoomStep;
         this._crossSourceCollisions = resolvedOptions.crossSourceCollisions === true;
         this._collectResourceTiming = resolvedOptions.collectResourceTiming === true;
         this._locale = {...defaultLocale, ...resolvedOptions.locale};
@@ -4577,7 +4592,8 @@ export class Map extends Evented<MapEventType> {
 
             const parameters = new EvaluationParameters(zoom, {
                 now: currentTime,
-                fadeDuration,
+                // A cross-fade draws the pattern being left at half or double its size, which a pattern zoom step is there to prevent.
+                fadeDuration: this._patternZoomStep === undefined ? fadeDuration : 0,
                 zoomHistory: this.style.zoomHistory,
                 transition: this.style.getTransition()
             });
@@ -4629,6 +4645,7 @@ export class Map extends Evented<MapEventType> {
             variableOffsets: this.style.placement.variableOffsets,
             showPadding: this.showPadding,
             anisotropicFilterPitch: this.getAnisotropicFilterPitch(),
+            patternZoomStep: this._patternZoomStep,
             projectionTransition,
             isRenderingGlobe: projectionTransition > 0,
             projectionShaderVariant: projection ? {name: projection.shaderVariantName, define: projection.shaderDefine, prelude: projection.shaderPreludeCode} : undefined,

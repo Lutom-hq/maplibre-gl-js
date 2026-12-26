@@ -1,0 +1,65 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256,
+      "patternZoomStep": 0.25
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 1.25,
+  "sprite": "local://sprites/emerald",
+  "sources": {
+    "source": {
+      "type": "geojson",
+      "data": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -30,
+              -30
+            ],
+            [
+              30,
+              -30
+            ],
+            [
+              30,
+              30
+            ],
+            [
+              -30,
+              30
+            ],
+            [
+              -30,
+              -30
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "fill",
+      "type": "fill",
+      "source": "source",
+      "paint": {
+        "fill-pattern": "cemetery_icon"
+      }
+    }
+  ]
+}

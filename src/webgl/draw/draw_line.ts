@@ -252,13 +252,13 @@ function drawLineTiles(
 
         let uniformValues;
         if (image) {
-            uniformValues = linePatternUniformValues(projectedCamera, tile, layer, pixelRatio, crossfade);
+            uniformValues = linePatternUniformValues(projectedCamera, frameRenderContext.patternZoom, tile, layer, pixelRatio, crossfade);
             bindImagePatternTextures(context, gl, tile, programConfiguration, crossfade);
         } else if (dasharray && gradient) {
-            uniformValues = lineGradientSDFUniformValues(projectedCamera, painter.lineAtlas, tile, layer, pixelRatio, crossfade, bucket.lineClipsArray.length);
+            uniformValues = lineGradientSDFUniformValues(projectedCamera, frameRenderContext.patternZoom, painter.lineAtlas, tile, layer, pixelRatio, crossfade, bucket.lineClipsArray.length);
             bindGradientAndDashTextures(painter, tileManager, context, gl, layer, bucket, coord, programConfiguration, crossfade, frameRenderContext);
         } else if (dasharray) {
-            uniformValues = lineSDFUniformValues(projectedCamera, painter.lineAtlas, tile, layer, pixelRatio, crossfade);
+            uniformValues = lineSDFUniformValues(projectedCamera, frameRenderContext.patternZoom, painter.lineAtlas, tile, layer, pixelRatio, crossfade);
             bindDasharrayTextures(painter, context, gl, programConfiguration, programChanged, crossfade);
         } else if (gradient) {
             uniformValues = lineGradientUniformValues(projectedCamera, tile, layer, pixelRatio, bucket.lineClipsArray.length);
@@ -269,7 +269,7 @@ function drawLineTiles(
 
         if (isPatterned) {
             updatePatternPositionsInProgram(programConfiguration, 'line-fill-pattern', fillPattern.constantOr(null), tile, layer);
-            uniformValues = {...patternUniformValues(crossfade, projectedCamera, tile), ...uniformValues, 'u_fill_image': FILL_PATTERN_TEXTURE_UNIT};
+            uniformValues = {...patternUniformValues(crossfade, frameRenderContext.patternZoom, tile), ...uniformValues, 'u_fill_image': FILL_PATTERN_TEXTURE_UNIT};
             context.activeTexture.set(gl.TEXTURE0 + FILL_PATTERN_TEXTURE_UNIT);
             tile.imageAtlasTexture.bind('linear', 'clamp-to-edge');
             programConfiguration.updatePaintBuffers(crossfade);

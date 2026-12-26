@@ -13,7 +13,6 @@ import type {Color, ResolvedImage} from '@maplibre/maplibre-gl-style-spec';
 import type {CrossFaded} from '../../style/properties.ts';
 import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
-import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 
 export type BackgroundUniformsType = {
     'u_opacity': Uniform1f;
@@ -70,7 +69,7 @@ const backgroundUniformValues = (opacity: number, color: Color): UniformValues<B
 const backgroundPatternUniformValues = (
     opacity: number,
     patternAtlas: PatternAtlas,
-    projectedCamera: ProjectedCamera,
+    patternZoom: number,
     image: CrossFaded<ResolvedImage>,
     tile: {
         tileID: OverscaledTileID;
@@ -78,7 +77,7 @@ const backgroundPatternUniformValues = (
     },
     crossfade: CrossfadeParameters
 ): UniformValues<BackgroundPatternUniformsType> => ({
-    ...bgPatternUniformValues(image, crossfade, patternAtlas, projectedCamera, tile),
+    ...bgPatternUniformValues(image, crossfade, patternAtlas, patternZoom, tile),
     'u_opacity': opacity
 });
 

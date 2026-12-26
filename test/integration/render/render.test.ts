@@ -62,6 +62,7 @@ type TestData = {
         image: string;
     };
     fadeDuration: number;
+    patternZoomStep?: number;
     debug: boolean;
     showOverdrawInspector: boolean;
     /** Turns on the canvas's multisample antialiasing. */
@@ -704,7 +705,8 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
             crossSourceCollisions: typeof options.crossSourceCollisions === 'undefined' ? true : options.crossSourceCollisions,
             terrainSkirtLength: options.terrainSkirtLength,
             maxCanvasSize: [8192, 8192],
-            maxZoom: options.maxZoom
+            maxZoom: options.maxZoom,
+            patternZoomStep: options.patternZoomStep
         });
 
         let idle = false;

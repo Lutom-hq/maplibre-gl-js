@@ -9,6 +9,23 @@ import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 
 import type {Terrain} from './terrain.ts';
 
+describe('patternZoom', () => {
+    test.each([
+        [undefined, 12.6, 12],
+        [undefined, -0.5, 0],
+        [0.25, 12.1, 12],
+        [0.25, 12.4, 12.5],
+        [0.25, 12.6, 12.5],
+        [0.125, 12.6, 12.625]
+    ])('with step %s, zoom %s sizes patterns on zoom %s', (patternZoomStep, zoom, expected) => {
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512, minZoom: -2, zoom});
+        const data = {...createFrameRenderData(), patternZoomStep};
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data, context: null, programCache: null, currentPass: 'offscreen', projection: null});
+
+        expect(frameRenderContext.patternZoom).toBe(expected);
+    });
+});
+
 describe('getProjectionDataForTile', () => {
     test('selects projection options for regular and terrain-texture draws', () => {
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);

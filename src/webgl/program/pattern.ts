@@ -13,7 +13,6 @@ import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
 import type {UniformValues} from '../uniform_binding.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {ResolvedImage} from '@maplibre/maplibre-gl-style-spec';
-import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 
 type BackgroundPatternUniformsType = {
     'u_image': Uniform1i;
@@ -42,12 +41,25 @@ export type PatternUniformsType = {
     'u_pixel_coord_lower': Uniform2f;
 };
 
-function patternUniformValues(crossfade: CrossfadeParameters, projectedCamera: ProjectedCamera, tile: Tile): UniformValues<PatternUniformsType> {
+/**
+ * Splits the pixel coordinate of a tile origin into two pairs of 16 bit numbers: the glsl spec only guarantees 16 bits of precision.
+ * The lower pair keeps the fraction, which a fractional pattern zoom gives the origin.
+ */
+function pixelCoordUniforms(pixelX: number, pixelY: number) {
+    const upperX = Math.floor(pixelX / 0x10000);
+    const upperY = Math.floor(pixelY / 0x10000);
+    return {
+        'u_pixel_coord_upper': [upperX, upperY] as [number, number],
+        'u_pixel_coord_lower': [pixelX - upperX * 0x10000, pixelY - upperY * 0x10000] as [number, number]
+    };
+}
 
-    const tileRatio = 1 / pixelsToTileUnits(tile, 1, projectedCamera.tileZoom);
+function patternUniformValues(crossfade: CrossfadeParameters, patternZoom: number, tile: Tile): UniformValues<PatternUniformsType> {
+
+    const tileRatio = 1 / pixelsToTileUnits(tile, 1, patternZoom);
 
     const numTiles = Math.pow(2, tile.tileID.overscaledZ);
-    const tileSizeAtNearestZoom = tile.tileSize * Math.pow(2, projectedCamera.tileZoom) / numTiles;
+    const tileSizeAtNearestZoom = tile.tileSize * Math.pow(2, patternZoom) / numTiles;
 
     const pixelX = tileSizeAtNearestZoom * (tile.tileID.canonical.x + tile.tileID.wrap * numTiles);
     const pixelY = tileSizeAtNearestZoom * tile.tileID.canonical.y;
@@ -57,9 +69,7 @@ function patternUniformValues(crossfade: CrossfadeParameters, projectedCamera: P
         'u_texsize': tile.imageAtlasTexture.size,
         'u_scale': [tileRatio, crossfade.fromScale, crossfade.toScale],
         'u_fade': crossfade.t,
-        // split the pixel coord into two pairs of 16 bit numbers. The glsl spec only guarantees 16 bits of precision.
-        'u_pixel_coord_upper': [pixelX >> 16, pixelY >> 16],
-        'u_pixel_coord_lower': [pixelX & 0xFFFF, pixelY & 0xFFFF]
+        ...pixelCoordUniforms(pixelX, pixelY)
     };
 }
 
@@ -67,7 +77,7 @@ function bgPatternUniformValues(
     image: CrossFaded<ResolvedImage>,
     crossfade: CrossfadeParameters,
     patternAtlas: PatternAtlas,
-    projectedCamera: ProjectedCamera,
+    patternZoom: number,
     tile: {
         tileID: OverscaledTileID;
         tileSize: number;
@@ -78,7 +88,7 @@ function bgPatternUniformValues(
     const {width, height} = patternAtlas.getPixelSize();
 
     const numTiles = Math.pow(2, tile.tileID.overscaledZ);
-    const tileSizeAtNearestZoom = tile.tileSize * Math.pow(2, projectedCamera.tileZoom) / numTiles;
+    const tileSizeAtNearestZoom = tile.tileSize * Math.pow(2, patternZoom) / numTiles;
 
     const pixelX = tileSizeAtNearestZoom * (tile.tileID.canonical.x + tile.tileID.wrap * numTiles);
     const pixelY = tileSizeAtNearestZoom * tile.tileID.canonical.y;
@@ -95,10 +105,8 @@ function bgPatternUniformValues(
         'u_pattern_size_b': (imagePosB as any).displaySize,
         'u_scale_a': crossfade.fromScale,
         'u_scale_b': crossfade.toScale,
-        'u_tile_units_to_pixels': 1 / pixelsToTileUnits(tile, 1, projectedCamera.tileZoom),
-        // split the pixel coord into two pairs of 16 bit numbers. The glsl spec only guarantees 16 bits of precision.
-        'u_pixel_coord_upper': [pixelX >> 16, pixelY >> 16],
-        'u_pixel_coord_lower': [pixelX & 0xFFFF, pixelY & 0xFFFF]
+        'u_tile_units_to_pixels': 1 / pixelsToTileUnits(tile, 1, patternZoom),
+        ...pixelCoordUniforms(pixelX, pixelY)
     };
 }
 export {bgPatternUniformValues, patternUniformValues};

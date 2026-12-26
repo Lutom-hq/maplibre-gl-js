@@ -49,6 +49,8 @@ export type FrameRenderData = {
     /** The anchors the last placement chose for symbols with variable anchors. */
     readonly variableOffsets: Readonly<Record<CrossTileID, VariableOffset>>;
     readonly anisotropicFilterPitch: number;
+    /** The zoom step patterns and dashes are sized on, undefined to size them on the integer zoom. */
+    readonly patternZoomStep: number | undefined;
     readonly projectionTransition: number;
     readonly isRenderingGlobe: boolean;
     /** The projection's shader variant for this frame, undefined until the style has a projection. Globe switches it during its transition. */
@@ -124,6 +126,12 @@ export class FrameRenderContext {
         this.programCache = options.programCache;
         this.currentPass = options.currentPass;
         this.projection = options.projection;
+    }
+
+    /** The zoom patterns and dashes are sized on. */
+    get patternZoom(): number {
+        const step = this.data.patternZoomStep;
+        return step ? Math.round(this.projectedCamera.zoom / step) * step : this.projectedCamera.tileZoom;
     }
 
     getProjectionDataForTile(tileID: OverscaledTileID, options: {aligned?: boolean; applyTerrainMatrix?: boolean} = {}): RendererProjectionData {

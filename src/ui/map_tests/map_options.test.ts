@@ -59,4 +59,21 @@ describe('mapOptions', () => {
         map.zoomTo(0.5, {duration: 100});
         spy.mockRestore();
     });
+
+    test.each([0, -0.25, NaN, Infinity])('patternZoomStep %s is refused', (patternZoomStep) => {
+        expect(() => createMap({patternZoomStep})).toThrow('patternZoomStep must be a positive number');
+    });
+
+    test('with patternZoomStep, a zoom change does not cross-fade patterns', async () => {
+        const style = createStyle();
+        const map = createMap({style, fadeDuration: 100, patternZoomStep: 0.25});
+        await map.once('idle');
+        const spy = vi.spyOn(Style.prototype, 'update').mockImplementation(() => {});
+
+        map.jumpTo({zoom: 1.4});
+        await map.once('render');
+
+        expect(spy.mock.calls.at(-1)[0].getCrossfadeParameters()).toEqual({fromScale: 2, toScale: 1, t: 1});
+        spy.mockRestore();
+    });
 });

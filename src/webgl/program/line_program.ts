@@ -178,12 +178,13 @@ const lineGradientUniformValues = (
 
 const linePatternUniformValues = (
     projectedCamera: ProjectedCamera,
+    patternZoom: number,
     tile: Tile,
     layer: LineStyleLayer,
     ratioScale: number,
     crossfade: CrossfadeParameters,
 ): UniformValues<LinePatternUniformsType> => {
-    const tileZoomRatio = calculateTileRatio(tile, projectedCamera);
+    const tileZoomRatio = calculateTileRatio(tile, patternZoom);
     return {
         'u_translation': calculateTranslation(projectedCamera, tile, layer),
         'u_texsize': tile.imageAtlasTexture.size,
@@ -197,13 +198,14 @@ const linePatternUniformValues = (
 
 const lineSDFUniformValues = (
     projectedCamera: ProjectedCamera,
+    patternZoom: number,
     lineAtlas: LineAtlas,
     tile: Tile,
     layer: LineStyleLayer,
     ratioScale: number,
     crossfade: CrossfadeParameters,
 ): UniformValues<LineSDFUniformsType> => {
-    const tileRatio = calculateTileRatio(tile, projectedCamera);
+    const tileRatio = calculateTileRatio(tile, patternZoom);
 
     return {...lineUniformValues(projectedCamera, tile, layer, ratioScale), 'u_tileratio': tileRatio,
         'u_crossfade_from': crossfade.fromScale,
@@ -216,6 +218,7 @@ const lineSDFUniformValues = (
 
 const lineGradientSDFUniformValues = (
     projectedCamera: ProjectedCamera,
+    patternZoom: number,
     lineAtlas: LineAtlas,
     tile: Tile,
     layer: LineStyleLayer,
@@ -223,7 +226,7 @@ const lineGradientSDFUniformValues = (
     crossfade: CrossfadeParameters,
     imageHeight: number,
 ): UniformValues<LineGradientSDFUniformsType> => {
-    const tileRatio = calculateTileRatio(tile, projectedCamera);
+    const tileRatio = calculateTileRatio(tile, patternZoom);
 
     return {...lineUniformValues(projectedCamera, tile, layer, ratioScale), 'u_image': 0,
         'u_image_height': imageHeight,
@@ -236,8 +239,8 @@ const lineGradientSDFUniformValues = (
         'u_lineatlas_height': lineAtlas.height};
 };
 
-function calculateTileRatio(tile: Tile, projectedCamera: ProjectedCamera) {
-    return 1 / pixelsToTileUnits(tile, 1, projectedCamera.tileZoom);
+function calculateTileRatio(tile: Tile, patternZoom: number) {
+    return 1 / pixelsToTileUnits(tile, 1, patternZoom);
 }
 
 function calculateTranslation(projectedCamera: ProjectedCamera, tile: Tile, layer: LineStyleLayer): [number, number] {
