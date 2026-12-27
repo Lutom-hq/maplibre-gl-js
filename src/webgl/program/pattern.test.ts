@@ -18,8 +18,8 @@ function pixelCoord(patternZoom: number, tile: Tile): number[] {
 
 describe('patternUniformValues', () => {
     test('sizes the pattern on the pattern zoom', () => {
-        expect(patternUniformValues(crossfade, 12, createTile(12, 0, 0)).u_scale[0]).toBe(16);
-        expect(patternUniformValues(crossfade, 12.5, createTile(12, 0, 0)).u_scale[0]).toBeCloseTo(16 / Math.SQRT2, 10);
+        expect(patternUniformValues(crossfade, 12, createTile(12, 0, 0)).u_scale[0]).toBe(1 / 16);
+        expect(patternUniformValues(crossfade, 12.5, createTile(12, 0, 0)).u_scale[0]).toBeCloseTo(Math.SQRT2 / 16, 10);
     });
 
     test('splits a whole pixel coordinate into two 16 bit halves', () => {

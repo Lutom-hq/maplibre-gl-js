@@ -70,7 +70,7 @@ describe('mapOptions', () => {
         await map.once('idle');
         const spy = vi.spyOn(Style.prototype, 'update').mockImplementation(() => {});
 
-        map.jumpTo({zoom: 1.4});
+        map.jumpTo({zoom: 13.4});
         await map.once('render');
 
         expect(spy.mock.calls.at(-1)[0].getCrossfadeParameters()).toEqual({fromScale: 2, toScale: 1, t: 1});

@@ -15,7 +15,7 @@ const lineAtlas = {width: 256, height: 512} as any as LineAtlas;
 describe('line pattern and dash ratio', () => {
     test('follows the pattern zoom, not the camera zoom', () => {
         const {projectedCamera} = createTestCamera({width: 512, height: 512, zoom: 12.4});
-        const ratio = 16 / Math.SQRT2;
+        const ratio = Math.SQRT2 / 16;
 
         expect(linePatternUniformValues(projectedCamera, 12.5, tile, layer, 1, crossfade).u_scale[0]).toBeCloseTo(ratio, 10);
         expect(lineSDFUniformValues(projectedCamera, 12.5, lineAtlas, tile, layer, 1, crossfade).u_tileratio).toBeCloseTo(ratio, 10);
